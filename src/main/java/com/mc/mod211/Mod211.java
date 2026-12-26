@@ -3,7 +3,6 @@ package com.mc.mod211;
 import com.mc.mod211.entity.ModEntities;
 import com.mc.mod211.entity.WhiteCreature;
 import com.mc.mod211.entity.client.WhiteCreatureRenderer;
-import com.mc.mod211.item.ModItems;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -15,7 +14,6 @@ public class Mod211 {
 
     public Mod211(IEventBus modEventBus) {
         ModEntities.ENTITY_TYPES.register(modEventBus);
-        ModItems.ITEMS.register(modEventBus);
         modEventBus.addListener(this::registerAttributes);
         modEventBus.addListener(this::registerRenderers);
     }

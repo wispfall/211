@@ -9,7 +9,7 @@ version = "${mod_version}"
 displayName = "${mod_name}"
 authors = "211"
 description = '''
-Adds a white humanoid creature made from a player-model skin.
+211 扩展模组：白色人形生物 211，作为 wfutobang 的扩展内容存在。
 '''
 
 [[dependencies.${mod_id}]]
@@ -23,5 +23,12 @@ side = "BOTH"
 modId = "minecraft"
 type = "required"
 versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "wfutobang"
+type = "optional"
+versionRange = "[1.0.0,)"
 ordering = "NONE"
 side = "BOTH"

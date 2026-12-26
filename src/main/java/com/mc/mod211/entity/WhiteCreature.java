@@ -6,13 +6,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -20,9 +17,9 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * 实体「211」。
@@ -34,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
  *   <li>与目标距离不足 5 格时瞬移到玩家背后偷袭，造成 5 点伤害。</li>
  *   <li>玩家离开 11 格范围后失去目标，恢复游荡；失去索敌 2112 tick 后自动消失。</li>
  *   <li>免疫常规近战攻击伤害。</li>
- *   <li>只会在不完整方块（耕地等）上生成，见 {@code SpawnPlacements} 注册。</li>
+ *   <li>只会出现在不完整方块（耕地、小径、台阶等）上。</li>
  * </ul>
  */
 public class WhiteCreature extends PathfinderMob {
@@ -57,6 +54,7 @@ public class WhiteCreature extends PathfinderMob {
     private int tickCounter;
     private int searchCooldown;
     private int idleTicks;
+    private boolean surfaceChecked;
 
     public WhiteCreature(EntityType<? extends WhiteCreature> type, Level level) {
         super(type, level);
@@ -80,9 +78,18 @@ public class WhiteCreature extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
-        if (!this.level().isClientSide()) {
-            this.updateHunting();
+        if (this.level().isClientSide()) {
+            return;
         }
+        // 只允许存在于不完整方块上；脚下是完整方块则立即消失
+        if (!this.surfaceChecked) {
+            this.surfaceChecked = true;
+            if (!this.isOnSpawnSurface(this.blockPosition())) {
+                this.discard();
+                return;
+            }
+        }
+        this.updateHunting();
     }
 
     /** 服务端逻辑：索敌、瞬移、偷袭、超时消失。 */
@@ -184,38 +191,28 @@ public class WhiteCreature extends PathfinderMob {
         return super.hurtServer(level, source, amount);
     }
 
+    /**
+     * 判断是否站在「不完整方块」上：脚下方块必须有碰撞箱，且碰撞箱高度不足 1 格
+     * （耕地 0.9375、泥土小径 0.9375、灵魂沙 0.875、台阶 0.5 等）。
+     */
+    private boolean isOnSpawnSurface(BlockPos pos) {
+        if (pos.getY() <= this.level().getMinY()) {
+            return false;
+        }
+        BlockPos below = pos.below();
+        BlockState state = this.level().getBlockState(below);
+        if (state.isAir()) {
+            return false;
+        }
+        VoxelShape shape = state.getCollisionShape(this.level(), below);
+        return !shape.isEmpty() && shape.bounds().maxY < 1.0D;
+    }
+
     public boolean isHunting() {
         return this.target != null;
     }
 
     public Player getHuntingTarget() {
         return this.target;
-    }
-
-    /**
-     * 只允许生成在不完整方块上（耕地、泥土小径、台阶等）。
-     * 下方是完整方块时不生成。
-     */
-    @Override
-    public SpawnGroupData finalizeSpawn(
-            ServerLevelAccessor level,
-            DifficultyInstance difficulty,
-            MobSpawnType spawnType,
-            SpawnGroupData data) {
-        if (!this.isSpawnSurfaceValid(level, this.blockPosition())) {
-            this.discard();
-            return null;
-        }
-        return super.finalizeSpawn(level, difficulty, spawnType, data);
-    }
-
-    /** 判断给定位置下方是否为「不完整方块」。 */
-    private boolean isSpawnSurfaceValid(ServerLevelAccessor level, BlockPos pos) {
-        if (pos.getY() <= level.getMinBuildHeight()) {
-            return false;
-        }
-        BlockPos below = pos.below();
-        BlockState state = level.getBlockState(below);
-        return !state.isAir() && !state.isCollisionShapeFullBox(level, below);
     }
 }
