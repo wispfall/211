@@ -1,5 +1,6 @@
 package com.mc.mod211;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
@@ -23,10 +24,9 @@ public final class Mod211Api {
 
     /** 从注册表读取实体类型；尚未注册时返回 null。 */
     public static EntityType<?> entityType() {
-        if (!BuiltInRegistries.ENTITY_TYPE.containsKey(ENTITY_ID)) {
-            return null;
-        }
-        return BuiltInRegistries.ENTITY_TYPE.get(ENTITY_ID);
+        return BuiltInRegistries.ENTITY_TYPE.get(ENTITY_ID)
+                .map(Holder.Reference::value)
+                .orElse(null);
     }
 
     /** 主模组是否已加载（wfutobang）。 */
