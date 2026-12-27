@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mod211:item/white_creature_spawn_egg"
+  }
+}
